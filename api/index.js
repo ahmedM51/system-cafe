@@ -1109,43 +1109,30 @@ var init_initialData = __esm({
     INITIAL_SHIFT = {
       id: "shift-current",
       cashierName: "Mohamed",
-      startTime: "2026-09-24T09:00:00.000Z",
-      startingCash: 3e3,
-      cashSales: 13400,
-      cardSales: 5340,
-      expensesTotal: 1250,
-      expectedDrawerCash: 13400,
-      // Matching image 2 & 4 exactly
+      startTime: (/* @__PURE__ */ new Date()).toISOString(),
+      startingCash: 0,
+      cashSales: 0,
+      cardSales: 0,
+      expensesTotal: 0,
+      expectedDrawerCash: 0,
       status: "open"
     };
     INITIAL_DAY_SUMMARY = {
-      date: "21 \u0633\u0628\u062A\u0645\u0628\u0631 2026",
-      totalSales: 18740,
-      orderCount: 126,
-      averageOrder: 149,
-      cashSales: 13400,
-      cardSales: 5340,
-      totalCost: 6120,
-      expenses: 1250,
-      estimatedProfit: 11370,
+      date: "",
+      totalSales: 0,
+      orderCount: 0,
+      averageOrder: 0,
+      cashSales: 0,
+      cardSales: 0,
+      totalCost: 0,
+      expenses: 0,
+      estimatedProfit: 0,
       salesByChannel: {
-        dineIn: 9850,
-        takeaway: 5620,
-        delivery: 3270
+        dineIn: 0,
+        takeaway: 0,
+        delivery: 0
       },
-      hourlyTraffic: [
-        { hour: "10:00", count: 4, sales: 580 },
-        { hour: "11:00", count: 8, sales: 1150 },
-        { hour: "12:00", count: 12, sales: 1780 },
-        { hour: "13:00", count: 15, sales: 2240 },
-        { hour: "14:00", count: 9, sales: 1340 },
-        { hour: "15:00", count: 7, sales: 980 },
-        { hour: "16:00", count: 11, sales: 1650 },
-        { hour: "17:00", count: 14, sales: 2120 },
-        { hour: "18:00", count: 18, sales: 2790 },
-        { hour: "19:00", count: 16, sales: 2380 },
-        { hour: "20:00", count: 12, sales: 1730 }
-      ]
+      hourlyTraffic: []
     };
   }
 });
