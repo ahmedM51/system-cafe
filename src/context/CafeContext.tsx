@@ -13,6 +13,59 @@ import { mongoService } from '../services/mongoService';
 
 export const AUTHORIZED_ADMIN_EMAIL = 'ahmedmohamed4336@gmail.com';
 
+// Builds the daily dashboard summary directly from the real orders that live in
+// MongoDB Atlas. Nothing here is demo data: an empty order list yields zeros.
+export function computeDaySummaryFromOrders(orders: Order[], expenses: Expense[] = []): DaySummary {
+  const completed = orders.filter((o) => o.status === 'completed');
+  const totalSales = completed.reduce((sum, o) => sum + (o.total || 0), 0);
+  const orderCount = completed.length;
+  const cashSales = completed.reduce((s, o) => s + (o.paymentMethod === 'cash' ? o.total || 0 : 0), 0);
+  const cardSales = completed.reduce((s, o) => s + (o.paymentMethod === 'card' ? o.total || 0 : 0), 0);
+  const totalCost = completed.reduce(
+    (sum, o) =>
+      sum +
+      (o.items || []).reduce(
+        (c, item) => c + (item.product?.cost || 0) * (item.quantity || 0),
+        0
+      ),
+    0
+  );
+  const expensesTotal = expenses.reduce((s, e) => s + (e.amount || 0), 0);
+
+  const salesByChannel = {
+    dineIn: completed.reduce((s, o) => s + (o.type === 'dine_in' ? o.total || 0 : 0), 0),
+    takeaway: completed.reduce((s, o) => s + (o.type === 'takeaway' ? o.total || 0 : 0), 0),
+    delivery: completed.reduce((s, o) => s + (o.type === 'delivery' ? o.total || 0 : 0), 0),
+  };
+
+  const hourlyMap: { [hour: string]: { count: number; sales: number } } = {};
+  completed.forEach((o) => {
+    const date = new Date(o.timestamp);
+    if (isNaN(date.getTime())) return;
+    const hour = `${String(date.getHours()).padStart(2, '0')}:00`;
+    if (!hourlyMap[hour]) hourlyMap[hour] = { count: 0, sales: 0 };
+    hourlyMap[hour].count += 1;
+    hourlyMap[hour].sales += o.total || 0;
+  });
+  const hourlyTraffic = Object.keys(hourlyMap)
+    .sort()
+    .map((hour) => ({ hour, count: hourlyMap[hour].count, sales: hourlyMap[hour].sales }));
+
+  return {
+    date: new Date().toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }),
+    totalSales,
+    orderCount,
+    averageOrder: orderCount > 0 ? Math.round(totalSales / orderCount) : 0,
+    cashSales,
+    cardSales,
+    totalCost,
+    expenses: expensesTotal,
+    estimatedProfit: totalSales - totalCost - expensesTotal,
+    salesByChannel,
+    hourlyTraffic,
+  };
+}
+
 interface CafeContextType {
   // Authentication & Users (MongoDB Atlas + Local)
   isAuthenticated: boolean;
@@ -287,12 +340,32 @@ export const CafeProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const [currentShift, setCurrentShift] = useState<Shift>(() => {
     const saved = localStorage.getItem('hub_cafe_shift');
-    return saved ? JSON.parse(saved) : INITIAL_SHIFT;
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        // Ignore the old demo snapshot so the drawer starts from real data.
+        const isDemo = parsed?.cashSales === 13400 || parsed?.expectedDrawerCash === 13400;
+        if (!isDemo) return parsed;
+      } catch (e) {
+        // fall through to zeroed default
+      }
+    }
+    return INITIAL_SHIFT;
   });
 
   const [daySummary, setDaySummary] = useState<DaySummary>(() => {
     const saved = localStorage.getItem('hub_cafe_daysummary');
-    return saved ? JSON.parse(saved) : INITIAL_DAY_SUMMARY;
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        // Ignore the old demo snapshot so the dashboard never shows fake numbers.
+        const isDemo = parsed?.totalSales === 18740 || parsed?.orderCount === 126;
+        if (!isDemo) return parsed;
+      } catch (e) {
+        // fall through to zeroed default
+      }
+    }
+    return INITIAL_DAY_SUMMARY;
   });
 
   const [orders, setOrders] = useState<Order[]>([]);
@@ -568,6 +641,15 @@ export const CafeProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             setPlaystations(d.playstations);
             localStorage.setItem('hub_cafe_playstations', JSON.stringify(d.playstations));
           }
+
+          // Rebuild the admin dashboard summary from the REAL orders in MongoDB
+          // so it always reflects the database instead of demo numbers, even
+          // when the order list is currently empty (shows zeros).
+          const cloudOrders: Order[] = Array.isArray(d.orders) ? d.orders : [];
+          const cloudExpenses: Expense[] = Array.isArray(d.expenses) ? d.expenses : [];
+          const cloudSummary = computeDaySummaryFromOrders(cloudOrders, cloudExpenses);
+          setDaySummary(cloudSummary);
+          localStorage.setItem('hub_cafe_daysummary', JSON.stringify(cloudSummary));
         }
       } catch (err) {
         console.warn('Initial MongoDB hydration:', err);
@@ -1875,7 +1957,11 @@ export const CafeProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       const expectedDrawer = currentShift.expectedDrawerCash;
       const totalSales = daySummary.totalSales;
       const profit = daySummary.estimatedProfit;
-      const calculationValid = totalSales === 18740 && expectedDrawer === 13400 && profit === 11370;
+      // Validate real reconciliation formulas (works for a zeroed day too).
+      const salesReconcile = totalSales === daySummary.cashSales + daySummary.cardSales;
+      const drawerReconcile = expectedDrawer === currentShift.startingCash + currentShift.cashSales - currentShift.expensesTotal;
+      const profitReconcile = profit === totalSales - daySummary.totalCost - daySummary.expenses;
+      const calculationValid = salesReconcile && drawerReconcile && profitReconcile;
 
       results.push({
         id: 'test-shift-reconciliation',
@@ -1885,9 +1971,9 @@ export const CafeProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         message: calculationValid ? 'نجح: مطابقة المبيعات النقدية والمصروفات، احتساب العجز والزيادة، وجاهزية التقرير اليومي للطباعة' : 'فشل في معادلات تقفيل اليوم',
         durationMs: Math.round(performance.now() - t5Start),
         details: [
-          'التحقق من إجمالي مبيعات اليوم (18,740 ج) الموزعة بين كاش (13,400 ج) وفيزا (5,340 ج).',
-          'التحقق من حساب تكلفة البضاعة المباعة (6,120 ج) والمصروفات اليومية (1,250 ج).',
-          'التحقق من صافي الربح التقديري = 11,370 ج بدقة متناهية.',
+          `التحقق من إجمالي مبيعات اليوم (${totalSales.toLocaleString()} ج) الموزعة بين كاش (${daySummary.cashSales.toLocaleString()} ج) وفيزا (${daySummary.cardSales.toLocaleString()} ج).`,
+          `التحقق من حساب تكلفة البضاعة المباعة (${daySummary.totalCost.toLocaleString()} ج) والمصروفات اليومية (${daySummary.expenses.toLocaleString()} ج).`,
+          `التحقق من صافي الربح التقديري = ${profit.toLocaleString()} ج بدقة متناهية.`,
           'التحقق من مطابقة درج الكاش واكتشاف العجز أو الزيادة فور الجرد.',
         ],
       });

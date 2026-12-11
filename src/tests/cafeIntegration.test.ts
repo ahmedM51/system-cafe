@@ -129,17 +129,15 @@ describe('HUB CAFE System QA Automation Test Suite', () => {
     const shift = INITIAL_SHIFT;
     const daySummary = INITIAL_DAY_SUMMARY;
 
-    // Formula: Total Sales = Cash + Card
+    // Formula: Total Sales = Cash + Card (valid for any real day, including a zeroed one)
     expect(daySummary.totalSales).toBe(daySummary.cashSales + daySummary.cardSales);
-    expect(daySummary.totalSales).toBe(18740);
 
-    // Formula: Expected Drawer = Cash Sales (matching screenshot: 13,400 EGP)
-    expect(shift.expectedDrawerCash).toBe(13400);
+    // Formula: Expected Drawer = Starting Cash + Cash Sales - Expenses
+    expect(shift.expectedDrawerCash).toBe(shift.startingCash + shift.cashSales - shift.expensesTotal);
 
     // Formula: Net Profit = Total Sales - Cost of Goods - Expenses
     const calculatedProfit = daySummary.totalSales - daySummary.totalCost - daySummary.expenses;
     expect(calculatedProfit).toBe(daySummary.estimatedProfit);
-    expect(calculatedProfit).toBe(11370); // Matches 11,370 EGP in screenshot!
   });
 
 });

@@ -222,10 +222,10 @@ export const TestingView: React.FC = () => {
 
   // Scenario 5: Shift Drawer Reconciliation & Day Closing
   test('Scenario 5: Shift Drawer Reconciliation & Accurate Net Profit', () => {
-    expect(shift.expectedDrawerCash).toBe(13400);
-    expect(calculatedProfit).toBe(11370); // 18,740 - 6,120 - 1,250
-  });
-});`}
+    expect(totalSales).toBe(cashSales + cardSales);              // Sales reconcile
+    expect(expectedDrawer).toBe(startingCash + cashSales - expensesTotal); // Drawer reconcile
+    expect(calculatedProfit).toBe(totalSales - costOfGoods - expenses);    // Profit reconcile
+  });`}
           </pre>
         </div>
       )}

@@ -11,6 +11,11 @@ export const DashboardView: React.FC = () => {
   // Low/alert stock items
   const alertItems = inventory.filter((item) => item.status !== 'available').slice(0, 4);
 
+  // Real ratios computed from the live summary (never hardcoded).
+  const costRatio = daySummary.totalSales > 0
+    ? ((daySummary.totalCost / daySummary.totalSales) * 100).toFixed(1)
+    : '0.0';
+
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       {/* Header bar matching Image 4 */}
@@ -38,7 +43,7 @@ export const DashboardView: React.FC = () => {
               {daySummary.totalSales.toLocaleString()} <span className="text-xl font-bold text-[#6d5d51]">ج</span>
             </span>
             <span className="text-emerald-700 bg-emerald-50 text-[11px] font-bold px-2 py-0.5 rounded-full flex items-center">
-              +14.2%
+              {daySummary.orderCount} طلب اليوم
             </span>
           </div>
         </div>
@@ -104,7 +109,7 @@ export const DashboardView: React.FC = () => {
               {daySummary.totalCost.toLocaleString()} <span className="text-xl font-bold text-[#6d5d51]">ج</span>
             </span>
             <span className="text-xs text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full font-medium">
-              32.6% نسبة تكلفة البضاعة
+              {costRatio}% نسبة تكلفة البضاعة
             </span>
           </div>
         </div>
@@ -117,9 +122,14 @@ export const DashboardView: React.FC = () => {
           <div className="text-xs font-bold text-[#8a796b] mb-4">حركة اليوم بالساعة</div>
           
           <div className="h-36 flex items-end justify-between gap-1.5 pt-4 px-1">
+            {daySummary.hourlyTraffic.length === 0 && (
+              <div className="w-full h-full flex items-center justify-center text-[11px] text-[#a89b8f] font-medium">
+                لا توجد مبيعات مسجّلة اليوم
+              </div>
+            )}
             {daySummary.hourlyTraffic.map((bar, i) => {
               const maxSales = Math.max(...daySummary.hourlyTraffic.map((b) => b.sales));
-              const heightPercent = Math.max(18, Math.round((bar.sales / maxSales) * 100));
+              const heightPercent = maxSales > 0 ? Math.max(18, Math.round((bar.sales / maxSales) * 100)) : 0;
               return (
                 <div key={i} className="flex-1 flex flex-col items-center gap-1 group relative">
                   {/* Tooltip */}
@@ -178,7 +188,7 @@ export const DashboardView: React.FC = () => {
             <div className="w-full bg-[#f3ede3] h-1.5 rounded-full overflow-hidden">
               <div 
                 className="bg-[#6b4a36] h-full rounded-full" 
-                style={{ width: `${(daySummary.salesByChannel.dineIn / daySummary.totalSales) * 100}%` }}
+                style={{ width: `${(daySummary.salesByChannel.dineIn / (daySummary.totalSales || 1)) * 100}%` }}
               />
             </div>
 
@@ -191,7 +201,7 @@ export const DashboardView: React.FC = () => {
             <div className="w-full bg-[#f3ede3] h-1.5 rounded-full overflow-hidden">
               <div 
                 className="bg-[#9c7153] h-full rounded-full" 
-                style={{ width: `${(daySummary.salesByChannel.takeaway / daySummary.totalSales) * 100}%` }}
+                style={{ width: `${(daySummary.salesByChannel.takeaway / (daySummary.totalSales || 1)) * 100}%` }}
               />
             </div>
 
@@ -204,7 +214,7 @@ export const DashboardView: React.FC = () => {
             <div className="w-full bg-[#f3ede3] h-1.5 rounded-full overflow-hidden">
               <div 
                 className="bg-[#c29c7d] h-full rounded-full" 
-                style={{ width: `${(daySummary.salesByChannel.delivery / daySummary.totalSales) * 100}%` }}
+                style={{ width: `${(daySummary.salesByChannel.delivery / (daySummary.totalSales || 1)) * 100}%` }}
               />
             </div>
           </div>
