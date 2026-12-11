@@ -9,7 +9,7 @@
 ## 🚀 متغيرات البيئة (Environment Variables):
 
 ```
-MONGODB_URI=mongodb+srv://ahmedmohamedm4336_db_user:QRJyIXO7ZZNlY5rI@cluster0.w7l7m9v.mongodb.net/hub_cafe_db
+MONGODB_URI=mongodb+srv://<username>:<password>@cluster0.w7l7m9v.mongodb.net/hub_cafe_db
 PORT=3000
 ```
 

@@ -3,19 +3,17 @@ import { MongoClient } from 'mongodb';
 import fs from 'fs';
 import path from 'path';
 
-// Built-in Atlas connection string for hub_cafe_db. It is always kept as a
-// fallback so a missing or stale MONGODB_URI on the host can never disconnect
-// the app from Atlas.
-export const BUILT_IN_MONGO_URI =
-  'mongodb+srv://ahmedmohamedm4336_db_user:QRJyIXO7ZZNlY5rI@cluster0.w7l7m9v.mongodb.net/hub_cafe_db?retryWrites=true&w=majority';
+// Atlas connection string for hub_cafe_db is read from the MONGODB_URI
+// environment variable only. Credentials are never committed to the repository;
+// set MONGODB_URI in the host's environment settings (e.g. Vercel dashboard).
+// Resolved lazily so the value is available regardless of when .env loads.
+export function getMongoUriCandidates(): string[] {
+  return Array.from(new Set([process.env.MONGODB_URI].filter(Boolean) as string[]));
+}
 
-// The environment variable takes priority, but the built-in URI is tried right
-// after it whenever the first attempt fails.
-const MONGO_URI_CANDIDATES: string[] = Array.from(
-  new Set([process.env.MONGODB_URI, BUILT_IN_MONGO_URI].filter(Boolean) as string[])
-);
-
-export const DEFAULT_MONGO_URI = MONGO_URI_CANDIDATES[0];
+export function getDefaultMongoUri(): string | undefined {
+  return getMongoUriCandidates()[0];
+}
 
 let activeClient: MongoClient | null = null;
 let activeUri: string | null = null;
@@ -90,8 +88,13 @@ function firstFulfilled<T>(promises: Promise<T>[]): Promise<T> {
  * wins, so a missing or stale MONGODB_URI can never keep the app offline.
  */
 export async function connectToMongoDB(uri?: string): Promise<{ success: boolean; message: string }> {
-  const candidates = uri ? [uri] : MONGO_URI_CANDIDATES;
+  const candidates = uri ? [uri] : getMongoUriCandidates();
   let lastFailure = 'خطأ غير معروف في الاتصال';
+
+  if (candidates.length === 0) {
+    lastError = 'MONGODB_URI غير مُعرَّف على السيرفر؛ أضِفه في متغيرات البيئة.';
+    return { success: false, message: lastError };
+  }
 
   if (activeClient) {
     try {
@@ -248,11 +251,7 @@ export function createMongoApiRouter() {
       username: 'ahmedmohamedm4336_db_user',
       collections,
       countStats,
-      uriSource: activeUri
-        ? activeUri === BUILT_IN_MONGO_URI
-          ? 'built-in'
-          : 'env'
-        : null,
+      uriSource: activeUri ? 'env' : null,
       envUriPresent: Boolean(process.env.MONGODB_URI),
       lastError,
       lastSyncTimestamp,
@@ -262,7 +261,7 @@ export function createMongoApiRouter() {
 
   // 2. Test Connection on Demand
   router.post('/test', async (req: Request, res: Response) => {
-    const customUri = req.body?.uri || DEFAULT_MONGO_URI;
+    const customUri = req.body?.uri || getDefaultMongoUri();
     const result = await connectToMongoDB(customUri);
     res.json({
       success: result.success,

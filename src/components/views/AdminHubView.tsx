@@ -42,9 +42,7 @@ export const AdminHubView: React.FC = () => {
   const [isTestingMongo, setIsTestingMongo] = useState(false);
   const [isSyncingMongo, setIsSyncingMongo] = useState(false);
   const [mongoMsg, setMongoMsg] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
-  const [mongoUriInput, setMongoUriInput] = useState(
-    'mongodb+srv://ahmedmohamedm4336_db_user:QRJyIXO7ZZNlY5rI@cluster0.w7l7m9v.mongodb.net/hub_cafe_db?retryWrites=true&w=majority'
-  );
+  const [mongoUriInput, setMongoUriInput] = useState('');
 
   const fetchMongoStatus = async () => {
     try {
@@ -2182,6 +2180,7 @@ export const AdminHubView: React.FC = () => {
                   type="text"
                   value={mongoUriInput}
                   onChange={(e) => setMongoUriInput(e.target.value)}
+                  placeholder="mongodb+srv://<username>:<password>@cluster0.../hub_cafe_db"
                   className="flex-1 bg-[#faf6f0] border border-[#ded3c3] rounded-xl px-3.5 py-2.5 text-xs font-mono text-[#231f1e] dir-ltr text-left"
                 />
                 <button
@@ -2193,7 +2192,7 @@ export const AdminHubView: React.FC = () => {
                 </button>
               </div>
               <p className="text-[11px] text-[#7d6c60]">
-                تم إدخال اسم المستخدم <code className="font-bold font-mono">ahmedmohamedm4336_db_user</code> وكلمة المرور المشفرة وربطها بالسيرفر.
+                يُقرأ رابط الاتصال (بما فيه كلمة المرور) من متغير البيئة <code className="font-bold font-mono">MONGODB_URI</code> على السيرفر فقط، ولا يُخزَّن داخل الكود.
               </p>
             </div>
           </div>

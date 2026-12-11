@@ -37,12 +37,18 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 // server/mongodb.ts
 var mongodb_exports = {};
 __export(mongodb_exports, {
-  BUILT_IN_MONGO_URI: () => BUILT_IN_MONGO_URI,
   DEFAULT_GOOGLE_CLIENT_ID: () => DEFAULT_GOOGLE_CLIENT_ID,
-  DEFAULT_MONGO_URI: () => DEFAULT_MONGO_URI,
   connectToMongoDB: () => connectToMongoDB,
-  createMongoApiRouter: () => createMongoApiRouter
+  createMongoApiRouter: () => createMongoApiRouter,
+  getDefaultMongoUri: () => getDefaultMongoUri,
+  getMongoUriCandidates: () => getMongoUriCandidates
 });
+function getMongoUriCandidates() {
+  return Array.from(new Set([process.env.MONGODB_URI].filter(Boolean)));
+}
+function getDefaultMongoUri() {
+  return getMongoUriCandidates()[0];
+}
 function resolveGoogleClientId() {
   return process.env.GOOGLE_CLIENT_ID || process.env.VITE_GOOGLE_CLIENT_ID || DEFAULT_GOOGLE_CLIENT_ID;
 }
@@ -82,8 +88,12 @@ function firstFulfilled(promises) {
   });
 }
 async function connectToMongoDB(uri) {
-  const candidates = uri ? [uri] : MONGO_URI_CANDIDATES;
+  const candidates = uri ? [uri] : getMongoUriCandidates();
   let lastFailure = "\u062E\u0637\u0623 \u063A\u064A\u0631 \u0645\u0639\u0631\u0648\u0641 \u0641\u064A \u0627\u0644\u0627\u062A\u0635\u0627\u0644";
+  if (candidates.length === 0) {
+    lastError = "MONGODB_URI \u063A\u064A\u0631 \u0645\u064F\u0639\u0631\u064E\u0651\u0641 \u0639\u0644\u0649 \u0627\u0644\u0633\u064A\u0631\u0641\u0631\u061B \u0623\u0636\u0650\u0641\u0647 \u0641\u064A \u0645\u062A\u063A\u064A\u0631\u0627\u062A \u0627\u0644\u0628\u064A\u0626\u0629.";
+    return { success: false, message: lastError };
+  }
   if (activeClient) {
     try {
       await activeClient.close();
@@ -191,7 +201,7 @@ function createMongoApiRouter() {
       username: "ahmedmohamedm4336_db_user",
       collections,
       countStats,
-      uriSource: activeUri ? activeUri === BUILT_IN_MONGO_URI ? "built-in" : "env" : null,
+      uriSource: activeUri ? "env" : null,
       envUriPresent: Boolean(process.env.MONGODB_URI),
       lastError,
       lastSyncTimestamp,
@@ -199,7 +209,7 @@ function createMongoApiRouter() {
     });
   });
   router.post("/test", async (req, res) => {
-    const customUri = req.body?.uri || DEFAULT_MONGO_URI;
+    const customUri = req.body?.uri || getDefaultMongoUri();
     const result = await connectToMongoDB(customUri);
     res.json({
       success: result.success,
@@ -663,18 +673,13 @@ function createMongoApiRouter() {
   });
   return router;
 }
-var import_express, import_mongodb, import_fs, import_path, BUILT_IN_MONGO_URI, MONGO_URI_CANDIDATES, DEFAULT_MONGO_URI, activeClient, activeUri, isConnected, lastError, lastSyncTimestamp, STORE_PATH, DEFAULT_GOOGLE_CLIENT_ID, lastConnectAttempt, connectionPromise, RECONNECT_COOLDOWN_MS;
+var import_express, import_mongodb, import_fs, import_path, activeClient, activeUri, isConnected, lastError, lastSyncTimestamp, STORE_PATH, DEFAULT_GOOGLE_CLIENT_ID, lastConnectAttempt, connectionPromise, RECONNECT_COOLDOWN_MS;
 var init_mongodb = __esm({
   "server/mongodb.ts"() {
     import_express = __toESM(require("express"));
     import_mongodb = require("mongodb");
     import_fs = __toESM(require("fs"));
     import_path = __toESM(require("path"));
-    BUILT_IN_MONGO_URI = "mongodb+srv://ahmedmohamedm4336_db_user:QRJyIXO7ZZNlY5rI@cluster0.w7l7m9v.mongodb.net/hub_cafe_db?retryWrites=true&w=majority";
-    MONGO_URI_CANDIDATES = Array.from(
-      new Set([process.env.MONGODB_URI, BUILT_IN_MONGO_URI].filter(Boolean))
-    );
-    DEFAULT_MONGO_URI = MONGO_URI_CANDIDATES[0];
     activeClient = null;
     activeUri = null;
     isConnected = false;
